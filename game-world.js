@@ -213,10 +213,25 @@ function requestReset(){
   ensureMap(229).then(()=>{if(transition&&transition.reset)transition.ready=true;})
     .catch(()=>{if(transition&&transition.reset)transition.failed=true;});
 }
+let stepRate=13.5;
+const stepSlider=el("stepRate");
+try {
+  const saved=Number(localStorage.getItem("zo.stepRate"));
+  if(saved>=6 && saved<=24)stepSlider.value=String(saved);
+} catch {}
+function applyStepRate(){
+  stepRate=stepSlider.valueAsNumber;
+  el("stepValue").textContent=stepRate.toLocaleString("es")+" fps";
+}
+applyStepRate();
+stepSlider.addEventListener("input",()=>{
+  applyStepRate();
+  try {localStorage.setItem("zo.stepRate",String(stepRate));} catch {}
+});
 function updateHearts(){
   if(hp===shownHP)return;shownHP=hp;
   el("hud").setAttribute("aria-label","Vida "+hp+" de 80");
-  el("hud").innerHTML=Array.from({length:20},(_,i)=>'<span class="heart'+(i>=Math.ceil(hp/4)?' empty':'')+'">♥</span>').join("");
+  el("hud").innerHTML=Array.from({length:20},(_,i)=>'<span class="heart'+(i>=Math.ceil(hp/4)?' empty':'')+'" aria-hidden="true"></span>').join("");
 }
 function attackSound(){playEffect("sword");}
 function actorSolid(px,py,ignore=null){
@@ -408,7 +423,7 @@ function draw(){
     ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     if(sim-attackAt<rules.attackActive)sprite(legacyAttackImage,x,y,facing,2);
-    else drawLink(x,y,facing,walking?1+Math.floor(phase*13.5)%10:0);
+    else drawLink(x,y,facing,walking?1+Math.floor(phase*stepRate)%10:0);
     ctx.restore();
   }}];
   for(const a of actors){
