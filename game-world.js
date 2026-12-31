@@ -66,7 +66,7 @@ function ensureMap(id){
   imageUse.set(id,performance.now());
   if(!images.has(id)){
     const cells=window.TILE_ANIMATIONS[id];
-    const revision="?v=grass2";
+    const revision=id===229?"?v=bridge229":"?v=grass2";
     const base=Promise.all([load("assets/worldmaps/low"+id+".png"+revision),load("assets/worldmaps/high"+id+".png")]);
     if(cells&&!animationAtlas)animationAtlas=load("assets/tile-animations.png?v=grass2");
     const p=cells?Promise.all([base,animationAtlas]).then(([layers,atlas])=>composeTileAnimation(layers,cells,atlas)):base;
@@ -667,6 +667,14 @@ function hideStick(){
 }
 addEventListener("blur",()=>{keys.clear();touches.clear();hideStick();});
 const stage=el("stage");
+function preventGameGesture(event){
+  if(playing&&event.cancelable)event.preventDefault();
+}
+stage.addEventListener("touchstart",preventGameGesture,{passive:false});
+stage.addEventListener("touchmove",preventGameGesture,{passive:false});
+stage.addEventListener("contextmenu",preventGameGesture);
+stage.addEventListener("selectstart",preventGameGesture);
+stage.addEventListener("dragstart",preventGameGesture);
 stage.addEventListener("pointerdown",e=>{
   if(!playing)return;
   if(e.pointerType==="mouse"){if(e.button===0)attackQueued=true;return;}
