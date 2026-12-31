@@ -421,7 +421,7 @@ function draw(){
   }
   const drawn=[{y,draw:()=>{
     ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
-    ctx.save();if((playerInv>0||exhaustionBlink>0)&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
+    ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     if(sim-attackAt<rules.attackActive)sprite(legacyAttackImage,x,y,facing,2);
     else drawLink(x,y,facing,walking?1+Math.floor(phase*16)%10:0);
     ctx.restore();
@@ -468,12 +468,13 @@ function draw(){
   if(stamina<1||sprinting){
     const sx=Math.round(x)-22,sy=Math.round(y)-22;
     ctx.save();
+    if(exhaustionBlink>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(sx,sy,5,0,Math.PI*2);
     ctx.strokeStyle="#24472a";ctx.stroke();
     ctx.beginPath();ctx.arc(sx,sy,5,-Math.PI/2,-Math.PI/2+Math.PI*2*stamina);
     const low=stamina<=.1||staminaExhausted;
-    if(low)ctx.globalAlpha=.65+.35*Math.sin(sim*18);
+    if(low)ctx.globalAlpha*=.65+.35*Math.sin(sim*18);
     ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
     ctx.restore();
   }
