@@ -93,9 +93,6 @@ button[aria-pressed=true] { background:#635179 }
   .heart { font-size:18px; }
 }
 
-#hud { background:transparent;border:0;padding:0;--heart-width:min(36px,calc((100vw - 20px) / 10.3));grid-template-columns:repeat(10,var(--heart-width));grid-auto-rows:calc(var(--heart-width) * 1.12);align-items:center;justify-items:center }
+#hud { background:transparent;border:0;padding:0;--heart-width:calc(9 * var(--game-pixel,2px));grid-template-columns:repeat(10,var(--heart-width));grid-auto-rows:calc(var(--heart-width) * 1.12);align-items:center;justify-items:center }
 .heart { margin:0 }
 .heart.active { z-index:1;width:122.22%;height:auto;aspect-ratio:11/10;background-image:url("assets/heart-active.png") }
-@media(pointer:coarse) {
-  #hud { --heart-width:9px; }
-}

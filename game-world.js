@@ -26,6 +26,7 @@ document.body.appendChild(combatLegend);
 function resize(){
   const dpr=window.devicePixelRatio||1;
   scale=Math.max(1,Math.round(zoom*dpr));
+  document.documentElement.style.setProperty("--game-pixel",scale/dpr+"px");
   sizeCanvas();
 }
 function sizeCanvas(){
