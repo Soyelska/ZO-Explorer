@@ -17,6 +17,8 @@ const combatLegend=document.createElement("div");
 combatLegend.hidden=true;
 combatLegend.style.cssText="position:fixed;left:8px;bottom:52px;z-index:20;pointer-events:none;background:#211b29e8;color:white;padding:8px 10px;border-radius:5px;font:12px/1.45 monospace";
 combatLegend.innerHTML='<b>F3 · Colisiones</b><br><span style="color:#ff7777">■</span> Terreno bloqueado<br><span style="color:#37d2ff">■</span> Visión enemiga<br><span style="color:#ff5080">■</span> Ataque enemigo<br><span style="color:#ffdc46">■</span> Contacto<br><span style="color:#50ff78">■</span> Ataque de Link<br><span style="color:white">□</span> Cuerpo de Link';
+const debugPosition=document.createElement('div');
+combatLegend.firstElementChild.after(debugPosition);
 document.body.appendChild(combatLegend);
 function resize(){
   const dpr=window.devicePixelRatio||1;
@@ -350,6 +352,8 @@ function debugCircle(px,py,r,fill,stroke){
   ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.fill();ctx.stroke();
 }
 function drawCombatDebug(cx,cy){
+  const positionLabel=`Mapa ${scene} · Casilla X:Y ${Math.floor(x/TILE)}:${Math.floor(y/TILE)}`;
+  if(debugPosition.textContent!==positionLabel)debugPosition.textContent=positionLabel;
   ctx.save();ctx.lineWidth=1;
   for(const a of actors){
     const range=a.type===1?octorokSightRange:chuchuDetectionRange;
