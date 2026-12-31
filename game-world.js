@@ -10,7 +10,7 @@ let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
 let attackQueued=false,runToggle=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0,touchStart=null;
-let playerImage,deathImage,enemyImages={},godMode=false;
+let playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
 let defeatEffect="enemyPop";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
 function resize(){
@@ -361,6 +361,7 @@ function draw(){
     ctx.drawImage(layers[0],ox,oy);
   }
   const drawn=[{y,draw:()=>{
+    ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-28,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     drawLink(x,y,facing,sim-attackAt<rules.attackActive?0:walking?1+Math.floor(phase*12)%10:0);ctx.restore();
   }}];
@@ -574,12 +575,14 @@ const initialMaps=[229];
 Promise.all([
   ...initialMaps.map(ensureMap),
   load("assets/link-custom.png"),
+  load("assets/link-shadow.png"),
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
   load("assets/npc-death.png")
 ]).then(result=>{
-  playerImage=result[initialMaps.length];enemyImages[1]=result[initialMaps.length+1];enemyImages[2]=result[initialMaps.length+2];
-  deathImage=result[initialMaps.length+3];
+  playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
+  enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
+  deathImage=result[initialMaps.length+4];
   const [ox,oy]=origin(229,229),p=nearestFree(229,ox+464,oy+496);
   [spawnX,spawnY]=p||[ox+496,oy+496];
   el("play").disabled=false;el("play").textContent="Jugar";
