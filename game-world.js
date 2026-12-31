@@ -16,7 +16,7 @@ let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
 const combatLegend=document.createElement("div");
 combatLegend.hidden=true;
 combatLegend.style.cssText="position:fixed;left:8px;bottom:52px;z-index:20;pointer-events:none;background:#211b29e8;color:white;padding:8px 10px;border-radius:5px;font:12px/1.45 monospace";
-combatLegend.innerHTML='<b>F3 · Colisiones</b><br><span style="color:#ff7777">■</span> Terreno bloqueado<br><span style="color:#37d2ff">■</span> Visión enemiga<br><span style="color:#ff5080">■</span> Ataque enemigo<br><span style="color:#ffdc46">■</span> Contacto<br><span style="color:#50ff78">■</span> Ataque de Link<br><span style="color:white">□</span> Cuerpo de Link';
+combatLegend.innerHTML='<b>F3 · Colisiones</b><br><span style="color:#ff7777">■</span> Terreno bloqueado<br><span style="color:#ffb347">■</span> Bloqueo solo NPC<br><span style="color:#37d2ff">■</span> Visión enemiga<br><span style="color:#ff5080">■</span> Ataque enemigo<br><span style="color:#ffdc46">■</span> Contacto<br><span style="color:#50ff78">■</span> Ataque de Link<br><span style="color:white">□</span> Cuerpo de Link';
 const debugPosition=document.createElement('div');
 combatLegend.firstElementChild.after(debugPosition);
 document.body.appendChild(combatLegend);
@@ -433,8 +433,15 @@ function draw(){
   drawn.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
   for(const v of visible){
     ctx.drawImage(v.pair[1],v.ox,v.oy);
-    if(debug){ctx.fillStyle="rgba(255,40,30,.28)";for(let n=0;n<961;n++)if(A.maps[v.id].blocked[n])
-      ctx.fillRect(v.ox+n%31*32,v.oy+Math.floor(n/31)*32,32,32);}
+    if(debug){
+      const map=A.maps[v.id];
+      ctx.fillStyle="rgba(255,40,30,.28)";
+      for(let n=0;n<961;n++)if(map.blocked[n])
+        ctx.fillRect(v.ox+n%31*32,v.oy+Math.floor(n/31)*32,32,32);
+      ctx.fillStyle="rgba(255,165,40,.35)";
+      for(const n of map.npcBlocked)if(!map.blocked[n])
+        ctx.fillRect(v.ox+n%31*32,v.oy+Math.floor(n/31)*32,32,32);
+    }
   }
   if(debug)drawCombatDebug(cx,cy);
   for(const a of actors){
