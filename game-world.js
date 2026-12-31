@@ -9,7 +9,7 @@ let animationAtlas=null;
 let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
 let attackQueued=false,runToggle=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
-let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0,touchStart=null;
+let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
 let playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
 let defeatEffect="enemyKill";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
@@ -264,7 +264,7 @@ function update(dt){
   if(updateTransition(dt))return;
   let dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"))+stickDX;
   let dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"))+stickDY;
-  const len=Math.hypot(dx,dy),running=runToggle||keys.has("ShiftLeft")||keys.has("ShiftRight");
+  const len=Math.hypot(dx,dy),running=runToggle||touchRunning()||keys.has("ShiftLeft")||keys.has("ShiftRight");
   facing=direction(dx,dy,facing);
   const speed=running?rules.runSpeed:rules.walkSpeed;
   if(len>0){const mag=Math.min(1,len);dx=dx/len*speed*dt*mag;dy=dy/len*speed*dt*mag;}
@@ -580,39 +580,46 @@ addEventListener("keydown",e=>{
  if(/^Digit[1-4]$/.test(e.code))setZoom(Number(e.code.slice(-1)));
 });
 addEventListener("keyup",e=>keys.delete(e.code));
-function hideStick(){
-  stickId=null;stickDX=0;stickDY=0;touchStart=null;el("stick").hidden=true;
+const touches=new Map();
+function touchRunning(){
+  if(stickId===null)return false;
+  for(const [id,touch] of touches){
+    if(id!==stickId&&!touch.moved&&performance.now()-touch.time>=300)return true;
+  }
+  return false;
 }
-addEventListener("blur",()=>{keys.clear();hideStick();});
+function hideStick(){
+  stickId=null;stickDX=0;stickDY=0;el("stick").hidden=true;
+}
+addEventListener("blur",()=>{keys.clear();touches.clear();hideStick();});
 const stage=el("stage");
 stage.addEventListener("pointerdown",e=>{
   if(!playing)return;
   if(e.pointerType==="mouse"){if(e.button===0)attackQueued=true;return;}
-  if(stickId!==null)return;
-  touchStart={x:e.clientX,y:e.clientY,time:performance.now(),moved:false,id:e.pointerId};
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,time:performance.now(),moved:false,lower:e.clientY>=innerHeight*.5});
   stage.setPointerCapture(e.pointerId);
-  if(e.clientY>=innerHeight*.5){
-    stickId=e.pointerId;stickX=e.clientX;stickY=e.clientY;
-    const s=el("stick");s.style.left=stickX+"px";s.style.top=stickY+"px";s.hidden=false;
-    el("knob").style.transform="";
-  }
 });
 stage.addEventListener("pointermove",e=>{
-  if(!touchStart||e.pointerId!==touchStart.id)return;
-  const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y,dist=Math.hypot(dx,dy);
-  if(dist>9)touchStart.moved=true;
-  if(e.pointerId!==stickId)return;
+  const touch=touches.get(e.pointerId);if(!touch)return;
+  const dx=e.clientX-touch.x,dy=e.clientY-touch.y,dist=Math.hypot(dx,dy);
+  if(dist>9)touch.moved=true;
+  if(stickId===null&&touch.lower&&touch.moved){
+    stickId=e.pointerId;
+    const stick=el("stick");stick.style.left=touch.x+"px";stick.style.top=touch.y+"px";stick.hidden=false;
+  }
+  if(stickId!==e.pointerId)return;
   const len=Math.min(32,dist),ux=dist?dx/dist:0,uy=dist?dy/dist:0;
-  stickDX=dist<8?0:ux*Math.min(1,(dist-8)/24);
-  stickDY=dist<8?0:uy*Math.min(1,(dist-8)/24);
-  const knob=el("knob");knob.style.transform="translate("+ux*len+"px,"+uy*len+"px)";
+  stickDX=ux*Math.max(0,Math.min(1,(dist-8)/24));
+  stickDY=uy*Math.max(0,Math.min(1,(dist-8)/24));
+  el("knob").style.transform="translate("+ux*len+"px,"+uy*len+"px)";
 });
-stage.addEventListener("pointerup",e=>{
-  if(!touchStart||e.pointerId!==touchStart.id)return;
-  if(!touchStart.moved&&performance.now()-touchStart.time<300)attackQueued=true;
-  hideStick();
-});
-stage.addEventListener("pointercancel",hideStick);
+function endTouch(e){
+  const touch=touches.get(e.pointerId);if(!touch)return;
+  touches.delete(e.pointerId);
+  if(e.type==="pointerup"&&!touch.moved&&performance.now()-touch.time<300)attackQueued=true;
+  if(e.pointerId===stickId)hideStick();
+}
+for(const event of ["pointerup","pointercancel","lostpointercapture"])stage.addEventListener(event,endTouch);
 el("play").onclick=()=>{
   enterFullscreen();
   startAudio();
