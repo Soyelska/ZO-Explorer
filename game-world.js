@@ -242,27 +242,54 @@ function hurtPlayer(a){
   numberAt(x,y-28,4,false);playEffect("pain");return true;
 }
 const rocks=[];
+const rockRange=7*TILE,rockSpeed=180,breakDistance=4*TILE;
 const mouthOffsets=[[0,-14],[0,-3],[-9,-10],[9,-10]];
 function shootRock(actor){
   const [offsetX,offsetY]=mouthOffsets[actor.dir];
   const startX=actor.x+offsetX,startY=actor.y+offsetY;
   const dx=x-startX,dy=y-10-startY;
   const distance=Math.hypot(dx,dy)||1;
-  rocks.push({x:startX,y:startY,vx:dx/distance*180,vy:dy/distance*180,remaining:4*TILE});
+  rocks.push({x:startX,y:startY,vx:dx/distance*rockSpeed,vy:dy/distance*rockSpeed,
+    traveled:0,fragments:[]});
 }
 function moveRocks(dt){
   let damaged=false;
   for(let i=rocks.length-1;i>=0;i--){
     const rock=rocks[i];
+    const previous=rock.traveled;
+    rock.traveled+=rockSpeed*dt;
     rock.x+=rock.vx*dt;rock.y+=rock.vy*dt;
-    rock.remaining-=180*dt;
     const hit=Math.abs(rock.x-x)<=10&&Math.abs(rock.y-(y-10))<=10;
-    if(hit||rock.remaining<=0||!locate(rock.x,rock.y)||!stand(rock.x,rock.y+10)){
+    if(hit||rock.traveled>=rockRange||!locate(rock.x,rock.y)||!stand(rock.x,rock.y+10)){
       if(hit)damaged=hurtPlayer(rock)||damaged;
       rocks.splice(i,1);
+      continue;
+    }
+    for(const fragment of rock.fragments){
+      fragment.x+=fragment.vx*dt;fragment.y+=fragment.vy*dt;
+      fragment.life-=dt;
+    }
+    rock.fragments=rock.fragments.filter(fragment=>fragment.life>0);
+    for(const distance of [breakDistance,breakDistance+TILE]){
+      if(previous>=distance||rock.traveled<distance)continue;
+      const side=distance===breakDistance?1:-1;
+      const elapsed=(rock.traveled-distance)/rockSpeed;
+      const vx=rock.vx*.35-rock.vy*.09*side,vy=rock.vy*.35+rock.vx*.09*side;
+      rock.fragments.push({x:rock.x+(vx-rock.vx)*elapsed,y:rock.y+(vy-rock.vy)*elapsed,
+        vx,vy,life:.32-elapsed});
     }
   }
   return damaged;
+}
+function drawRock(rock){
+  for(const fragment of rock.fragments){
+    const size=Math.max(1,Math.ceil(3*fragment.life/.32));
+    ctx.drawImage(rockImage,2,2,3,3,Math.round(fragment.x-size/2),Math.round(fragment.y-size/2),size,size);
+  }
+  const progress=Math.max(0,(rock.traveled-breakDistance)/(rockRange-breakDistance));
+  const width=Math.max(1,Math.ceil(8*(1-progress)));
+  const height=Math.max(1,Math.ceil(7*(1-progress)));
+  ctx.drawImage(rockImage,Math.round(rock.x-width/2),Math.round(rock.y-height/2),width,height);
 }
 const octorokSightRange=268.8, chuchuDetectionRange=190.4;
 function sight(a,dx,dy,dist){
@@ -349,7 +376,7 @@ function update(dt){
     const sees=!godMode&&(a.type===1?(dist>0&&sight(a,ex,ey,dist)):dist<chuchuDetectionRange);
     if(sees)a.aggro=3;
     let vx=0,vy=0;
-    const ranged=a.type===1&&a.aggro>0&&dist<=3.5*TILE&&dist>=30&&sight(a,ex,ey,dist);
+    const ranged=a.type===1&&a.aggro>0&&dist<=rockRange&&dist>=30&&sight(a,ex,ey,dist);
     if(a.aggro>0&&dist>22&&!ranged){vx=ex/dist;vy=ey/dist;}
     else if(a.aggro<=0){
       a.turn-=dt;if(a.turn<=0){a.patrol=Math.floor(Math.random()*5);a.turn=.5+Math.random()*1.5;}
@@ -473,7 +500,7 @@ function draw(){
     }});
   }
   for(const rock of rocks){
-    ctx.drawImage(rockImage,Math.round(rock.x)-4,Math.round(rock.y)-3);
+    drawRock(rock);
   }
   drawn.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
   for(const v of visible){
