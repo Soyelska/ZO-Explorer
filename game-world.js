@@ -335,6 +335,9 @@ function cameraPosition(){
 function sprite(im,px,py,dir,anim){
   ctx.drawImage(im,(dir*3+anim)*32,0,32,32,Math.round(px)-16,Math.round(py)-28,32,32);
 }
+function drawLink(px,py,dir,frame){
+  ctx.drawImage(playerImage,(dir*11+frame)*32,0,32,32,Math.round(px)-16,Math.round(py)-28,32,32);
+}
 function outlined(text,px,py,color="#fff",fontSize=18){
   ctx.font=fontSize+'px Fixedsys, "Lucida Console", monospace';ctx.textAlign="center";ctx.textBaseline="bottom";
   ctx.fillStyle="#000";
@@ -359,7 +362,7 @@ function draw(){
   }
   const drawn=[{y,draw:()=>{
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
-    sprite(playerImage,x,y,facing,sim-attackAt<rules.attackActive?2:walking?Math.floor(phase*8)%2:0);ctx.restore();
+    drawLink(x,y,facing,sim-attackAt<rules.attackActive?0:walking?1+Math.floor(phase*12)%10:0);ctx.restore();
   }}];
   for(const a of actors){
     if(a.scene!==scene||a.x<cx-32||a.y<cy-32||a.x>cx+VW+32||a.y>cy+VH+32)continue;
@@ -570,7 +573,7 @@ el("play").onclick=()=>{
 const initialMaps=[229];
 Promise.all([
   ...initialMaps.map(ensureMap),
-  load("assets/player-directions.png"),
+  load("assets/link-custom.png"),
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
   load("assets/npc-death.png")
