@@ -14,7 +14,7 @@ const staminaWheels=3;
 const sprintSpeedRatio=8.1/5.55;
 let attackQueued=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
-let legacyAttackImage,playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
+let rockImage,legacyAttackImage,playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
 let defeatEffect="enemyKill";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
 const combatLegend=document.createElement("div");
@@ -149,7 +149,7 @@ function updateTransition(dt){
  if(transition.time>=.12&&!transition.arrived&&transition.reset){
    const saved=transition;reset();transition=saved;transition.arrived=true;f.style.display="grid";
  }else if(transition.time>=.12&&!transition.arrived){
-    const d=transition.dest;scene=d.sc;x=d.x;y=d.y;transition.arrived=true;ensureActors(scene);
+    const d=transition.dest;rocks.length=0;scene=d.sc;x=d.x;y=d.y;transition.arrived=true;ensureActors(scene);
     lastPortal=portalKey();idle=0;regen=0;switchMusic(d.id);resize();
   }
  if(transition.time>=.24){transition=null;f.style.display="none";}
@@ -200,6 +200,7 @@ function ensureActors(id){
 }
 function makeActors(){actors.length=0;populated.clear();ensureActors(scene);}
 function reset(){
+  rocks.length=0;
   stamina=1;sprinting=false;staminaExhausted=false;exhaustionBlink=0;
   staminaRecoveryDelay=0;sprintRequested=false;
   scene=229;x=spawnX;y=spawnY;hp=80;shownHP=-1;facing=1;phase=0;attackAt=-100;hitDone=true;
@@ -239,6 +240,29 @@ function hurtPlayer(a){
   const dx=x-a.x,dy=y-a.y,len=Math.hypot(dx,dy)||1;
   knockX=dx/len;knockY=dy/len;knockTime=.16;
   numberAt(x,y-28,4,false);playEffect("pain");return true;
+}
+const rocks=[];
+const mouthOffsets=[[0,-14],[0,-3],[-9,-10],[9,-10]];
+function shootRock(actor){
+  const [offsetX,offsetY]=mouthOffsets[actor.dir];
+  const startX=actor.x+offsetX,startY=actor.y+offsetY;
+  const dx=x-startX,dy=y-10-startY;
+  const distance=Math.hypot(dx,dy)||1;
+  rocks.push({x:startX,y:startY,vx:dx/distance*180,vy:dy/distance*180,remaining:4*TILE});
+}
+function moveRocks(dt){
+  let damaged=false;
+  for(let i=rocks.length-1;i>=0;i--){
+    const rock=rocks[i];
+    rock.x+=rock.vx*dt;rock.y+=rock.vy*dt;
+    rock.remaining-=180*dt;
+    const hit=Math.abs(rock.x-x)<=10&&Math.abs(rock.y-(y-10))<=10;
+    if(hit||rock.remaining<=0||!locate(rock.x,rock.y)||!stand(rock.x,rock.y+10)){
+      if(hit)damaged=hurtPlayer(rock)||damaged;
+      rocks.splice(i,1);
+    }
+  }
+  return damaged;
 }
 const octorokSightRange=268.8, chuchuDetectionRange=190.4;
 function sight(a,dx,dy,dist){
@@ -310,7 +334,7 @@ function update(dt){
       if(!best.hp){best.dead=sim+20;best.deathAt=sim;playEffect(defeatEffect);}
     }
   }
-  let damaged=false;
+  let damaged=moveRocks(dt);
   for(const a of actors){
     if(a.scene!==scene)continue;
     a.inv=Math.max(0,a.inv-dt);
@@ -325,12 +349,13 @@ function update(dt){
     const sees=!godMode&&(a.type===1?(dist>0&&sight(a,ex,ey,dist)):dist<chuchuDetectionRange);
     if(sees)a.aggro=3;
     let vx=0,vy=0;
-    if(a.aggro>0&&dist>22){vx=ex/dist;vy=ey/dist;}
+    const ranged=a.type===1&&a.aggro>0&&dist<=3.5*TILE&&dist>=30&&sight(a,ex,ey,dist);
+    if(a.aggro>0&&dist>22&&!ranged){vx=ex/dist;vy=ey/dist;}
     else if(a.aggro<=0){
       a.turn-=dt;if(a.turn<=0){a.patrol=Math.floor(Math.random()*5);a.turn=.5+Math.random()*1.5;}
       if(a.patrol<4)[vx,vy]=dirs[a.patrol];
     }
-    a.dir=dist<30&&a.aggro>0?direction(ex,ey,a.dir):direction(vx,vy,a.dir);
+    a.dir=(ranged||dist<30)&&a.aggro>0?direction(ex,ey,a.dir):direction(vx,vy,a.dir);
     const ax=a.x,ay=a.y,step=rules.enemySpeed*dt;
       if(a.kt>0){
       const k=150*Math.min(dt,a.kt);a.kt-=dt;vx=a.kx;vy=a.ky;
@@ -341,10 +366,12 @@ function update(dt){
       if(npcStand(a.x,a.y+vy*step,scene)&&!actorSolid(a.x,a.y+vy*step,a)&&Math.hypot(a.x-x,a.y+vy*step-y)>16)a.y+=vy*step;
     }
     a.moving=ax!==a.x||ay!==a.y;a.phase=a.moving?a.phase+dt:0;
-    if(a.aggro>0&&dist<30&&sim-a.attack>=rules.enemyCooldown&&playerInv<=0){a.attack=sim;damaged=hurtPlayer(a)||damaged;}
+    if(ranged&&sim-a.attack>=rules.enemyCooldown&&a.kt<=0){
+      a.attack=sim;shootRock(a);
+    }else if(a.aggro>0&&dist<30&&sim-a.attack>=rules.enemyCooldown&&playerInv<=0){a.attack=sim;damaged=hurtPlayer(a)||damaged;}
     else if(dist<16&&playerInv<=0)damaged=hurtPlayer(a)||damaged;
   }
-  if(hp<=0){scene=229;x=spawnX;y=spawnY;hp=80;lastPortal=portalKey();idle=0;regen=0;playerInv=1;switchMusic(229);resize();}
+  if(hp<=0){rocks.length=0;scene=229;x=spawnX;y=spawnY;hp=80;lastPortal=portalKey();idle=0;regen=0;playerInv=1;switchMusic(229);resize();}
   if(walking||wants||sim-attackAt<rules.attackActive||damaged){idle=0;regen=0;}
   else if(hp<80){idle+=dt;if(idle>=3){regen+=dt;if(regen>=2){hp=Math.min(80,hp+4);regen=0;}}}
   updateHearts();
@@ -445,6 +472,9 @@ function draw(){
       ctx.restore();
     }});
   }
+  for(const rock of rocks){
+    ctx.drawImage(rockImage,Math.round(rock.x)-4,Math.round(rock.y)-3);
+  }
   drawn.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
   for(const v of visible){
     ctx.drawImage(v.pair[1],v.ox,v.oy);
@@ -470,9 +500,15 @@ function draw(){
     outlined(String(n.value),n.x,n.y-24*age,n.enemy?"#fff":"#ff7777");ctx.restore();
   }
   if(stamina<1||sprinting){
-    const sx=Math.round(x)-13,sy=Math.round(y)-15;
+    const sx=Math.round(x)-13,sy=Math.round(y)-29;
     ctx.save();
     if(exhaustionBlink>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
+    ctx.save();
+    ctx.beginPath();ctx.arc(sx,sy,6,0,Math.PI*2);ctx.clip();
+    ctx.shadowColor="rgba(0,0,0,.38)";ctx.shadowBlur=3;
+    ctx.fillStyle="rgba(0,0,0,.22)";
+    ctx.beginPath();ctx.arc(sx,sy,4.8,0,Math.PI*2);ctx.fill();
+    ctx.restore();
     const low=stamina<=.1||staminaExhausted;
     if(low)ctx.globalAlpha*=.65+.35*Math.sin(sim*18);
     for(let ring=0;ring<staminaWheels;ring++){
@@ -670,11 +706,12 @@ Promise.all([
   load("assets/link-shadow.png"),
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
-  load("assets/npc-death.png"),load("assets/player-directions.png")
+  load("assets/npc-death.png"),load("assets/player-directions.png"),load("assets/octorok-rock.png")
 ]).then(result=>{
   playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
   enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
   deathImage=result[initialMaps.length+4];legacyAttackImage=result[initialMaps.length+5];
+  rockImage=result[initialMaps.length+6];
   const [ox,oy]=origin(229,229),p=nearestFree(229,ox+368,oy+428);
   [spawnX,spawnY]=p||[ox+496,oy+496];
   el("play").disabled=false;el("play").textContent="Jugar";
