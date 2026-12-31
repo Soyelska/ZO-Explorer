@@ -10,9 +10,14 @@ let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
 let attackQueued=false,runToggle=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0,touchStart=null;
-let playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
+let playerImage,playerShadow,attackImage,deathImage,enemyImages={},godMode=false;
 let defeatEffect="enemyKill";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
+const combatLegend=document.createElement("div");
+combatLegend.hidden=true;
+combatLegend.style.cssText="position:fixed;left:8px;bottom:52px;z-index:20;pointer-events:none;background:#211b29e8;color:white;padding:8px 10px;border-radius:5px;font:12px/1.45 monospace";
+combatLegend.innerHTML='<b>F3 · Colisiones</b><br><span style="color:#ff7777">■</span> Terreno bloqueado<br><span style="color:#37d2ff">■</span> Visión enemiga<br><span style="color:#ff5080">■</span> Ataque enemigo<br><span style="color:#ffdc46">■</span> Contacto<br><span style="color:#50ff78">■</span> Ataque de Link<br><span style="color:white">□</span> Cuerpo de Link';
+document.body.appendChild(combatLegend);
 function resize(){
   const dpr=window.devicePixelRatio||1;
   scale=Math.max(1,Math.round(zoom*dpr));
@@ -54,7 +59,8 @@ function ensureMap(id){
   imageUse.set(id,performance.now());
   if(!images.has(id)){
     const cells=window.TILE_ANIMATIONS[id];
-    const base=Promise.all([load("assets/worldmaps/low"+id+".png"),load("assets/worldmaps/high"+id+".png")]);
+    const revision=id===236?"?v=rock2":"";
+    const base=Promise.all([load("assets/worldmaps/low"+id+".png"+revision),load("assets/worldmaps/high"+id+".png")]);
     if(cells&&!animationAtlas)animationAtlas=load("assets/tile-animations.png");
     const p=cells?Promise.all([base,animationAtlas]).then(([layers,atlas])=>composeTileAnimation(layers,cells,atlas)):base;
     p.then(pair=>{p.resolved=pair;});images.set(id,p);
@@ -338,6 +344,47 @@ function sprite(im,px,py,dir,anim){
 function drawLink(px,py,dir,frame){
   ctx.drawImage(playerImage,(dir*11+frame)*32,0,32,32,Math.round(px)-16,Math.round(py)-28+(dir===0?0:1),32,32);
 }
+function drawLinkAttack(px,py,dir,progress){
+  const phase=Math.min(2,Math.floor(progress*3));
+  ctx.drawImage(attackImage,(dir*3+phase)*64,0,64,64,Math.round(px)-32,Math.round(py)-44,64,64);
+}
+function debugCircle(px,py,r,fill,stroke){
+  ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
+  ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.fill();ctx.stroke();
+}
+function drawCombatDebug(cx,cy){
+  ctx.save();ctx.lineWidth=1;
+  for(const a of actors){
+    const range=a.type===1?640:320;
+    if(a.scene!==scene||a.hp<=0||a.x<cx-range||a.y<cy-range||a.x>cx+VW+range||a.y>cy+VH+range)continue;
+    if(a.type===1){
+      const d=dirs[a.dir],angle=Math.atan2(d[1],d[0]),half=Math.acos(.65);
+      if(!a.debugSight||a.debugSight.dir!==a.dir||a.debugSight.scene!==scene||
+        sim-a.debugSight.at>.15||Math.hypot(a.x-a.debugSight.x,a.y-a.debugSight.y)>8){
+        const points=[];
+        for(let i=0;i<=32;i++){
+          const t=angle-half+2*half*i/32,dx=Math.cos(t),dy=Math.sin(t);
+          let reach=16;
+          for(;reach<=640;reach+=16)if(!stand(a.x+dx*reach,a.y+dy*reach,scene))break;
+          reach=Math.min(640,reach);points.push([a.x+dx*reach,a.y+dy*reach]);
+        }
+        a.debugSight={dir:a.dir,scene,at:sim,x:a.x,y:a.y,points};
+      }
+      ctx.beginPath();ctx.moveTo(a.x,a.y);
+      for(const [px,py] of a.debugSight.points)ctx.lineTo(px,py);
+      ctx.closePath();ctx.fillStyle="rgba(55,210,255,.12)";ctx.strokeStyle="#37d2ff";ctx.fill();ctx.stroke();
+    }else{
+      debugCircle(a.x,a.y,320,"rgba(55,210,255,.07)","#37d2ff");
+    }
+    debugCircle(a.x,a.y,30,"rgba(255,80,125,.13)","#ff5080");
+    debugCircle(a.x,a.y,16,"rgba(255,220,70,.13)","#ffdc46");
+  }
+  const d=dirs[facing],angle=Math.atan2(d[1],d[0]),half=Math.acos(-8/rules.attackRange);
+  ctx.beginPath();ctx.arc(x,y,rules.attackRange,angle-half,angle+half);
+  ctx.closePath();ctx.fillStyle=sim-attackAt<rules.attackActive?"rgba(80,255,120,.35)":"rgba(80,255,120,.10)";
+  ctx.strokeStyle="#50ff78";ctx.fill();ctx.stroke();
+  ctx.strokeStyle="#ffffff";ctx.strokeRect(x-7,y-6,14,12);ctx.restore();
+}
 function outlined(text,px,py,color="#fff",fontSize=18){
   ctx.font=fontSize+'px Fixedsys, "Lucida Console", monospace';ctx.textAlign="center";ctx.textBaseline="bottom";
   ctx.fillStyle="#000";
@@ -363,7 +410,9 @@ function draw(){
   const drawn=[{y,draw:()=>{
     ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
-    drawLink(x,y,facing,sim-attackAt<rules.attackActive?0:walking?1+Math.floor(phase*12)%10:0);ctx.restore();
+    if(sim-attackAt<rules.attackActive)drawLinkAttack(x,y,facing,(sim-attackAt)/rules.attackActive);
+    else drawLink(x,y,facing,walking?1+Math.floor(phase*12)%10:0);
+    ctx.restore();
   }}];
   for(const a of actors){
     if(a.scene!==scene||a.x<cx-32||a.y<cy-32||a.x>cx+VW+32||a.y>cy+VH+32)continue;
@@ -386,6 +435,7 @@ function draw(){
     if(debug){ctx.fillStyle="rgba(255,40,30,.28)";for(let n=0;n<961;n++)if(A.maps[v.id].blocked[n])
       ctx.fillRect(v.ox+n%31*32,v.oy+Math.floor(n/31)*32,32,32);}
   }
+  if(debug)drawCombatDebug(cx,cy);
   for(const a of actors){
     if(a.scene!==scene||a.hp<=0||a.x<cx-32||a.y<cy-32||a.x>cx+VW+32||a.y>cy+VH+32)continue;
     ctx.fillStyle="#17121c";ctx.fillRect(Math.round(a.x)-15,Math.round(a.y)-34,30,5);
@@ -529,7 +579,7 @@ addEventListener("keydown",e=>{
   if(e.code==="Escape"){el("panel").hidden=true;el("gear").setAttribute("aria-expanded","false");}
   if(e.code==="KeyF")fullscreen();
   if(e.code==="KeyM")toggleMap();
-  if(e.code==="F3")debug=!debug;
+  if(e.code==="F3"&&!e.repeat){debug=!debug;combatLegend.hidden=!debug;}
  if(/^Digit[1-4]$/.test(e.code))setZoom(Number(e.code.slice(-1)));
 });
 addEventListener("keyup",e=>keys.delete(e.code));
@@ -578,11 +628,13 @@ Promise.all([
   load("assets/link-shadow.png"),
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
-  load("assets/npc-death.png")
+  load("assets/npc-death.png"),
+  load("assets/link-attack.png")
 ]).then(result=>{
   playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
   enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
   deathImage=result[initialMaps.length+4];
+  attackImage=result[initialMaps.length+5];
   const [ox,oy]=origin(229,229),p=nearestFree(229,ox+464,oy+496);
   [spawnX,spawnY]=p||[ox+496,oy+496];
   el("play").disabled=false;el("play").textContent="Jugar";
