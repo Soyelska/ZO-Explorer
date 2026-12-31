@@ -240,8 +240,9 @@ function hurtPlayer(a){
   knockX=dx/len;knockY=dy/len;knockTime=.16;
   numberAt(x,y-28,4,false);playEffect("pain");return true;
 }
+const octorokSightRange=448, chuchuDetectionRange=224;
 function sight(a,dx,dy,dist){
-  if(dist>640)return false;
+  if(dist>octorokSightRange)return false;
   const d=dirs[a.dir];
   if(dx*d[0]+dy*d[1]<dist*.65)return false;
   for(let t=16;t<dist;t+=16)if(!stand(a.x+dx*t/dist,a.y+dy*t/dist,scene))return false;
@@ -304,7 +305,7 @@ function update(dt){
     if(dist>700){a.moving=false;continue;}
     a.aggro=Math.max(0,a.aggro-dt);
     if(godMode)a.aggro=0;
-    const sees=!godMode&&(a.type===1?(dist>0&&sight(a,ex,ey,dist)):dist<320);
+    const sees=!godMode&&(a.type===1?(dist>0&&sight(a,ex,ey,dist)):dist<chuchuDetectionRange);
     if(sees)a.aggro=3;
     let vx=0,vy=0;
     if(a.aggro>0&&dist>22){vx=ex/dist;vy=ey/dist;}
@@ -351,7 +352,7 @@ function debugCircle(px,py,r,fill,stroke){
 function drawCombatDebug(cx,cy){
   ctx.save();ctx.lineWidth=1;
   for(const a of actors){
-    const range=a.type===1?640:320;
+    const range=a.type===1?octorokSightRange:chuchuDetectionRange;
     if(a.scene!==scene||a.hp<=0||a.x<cx-range||a.y<cy-range||a.x>cx+VW+range||a.y>cy+VH+range)continue;
     if(a.type===1){
       const d=dirs[a.dir],angle=Math.atan2(d[1],d[0]),half=Math.acos(.65);
@@ -361,8 +362,8 @@ function drawCombatDebug(cx,cy){
         for(let i=0;i<=32;i++){
           const t=angle-half+2*half*i/32,dx=Math.cos(t),dy=Math.sin(t);
           let reach=16;
-          for(;reach<=640;reach+=16)if(!stand(a.x+dx*reach,a.y+dy*reach,scene))break;
-          reach=Math.min(640,reach);points.push([a.x+dx*reach,a.y+dy*reach]);
+          for(;reach<=octorokSightRange;reach+=16)if(!stand(a.x+dx*reach,a.y+dy*reach,scene))break;
+          reach=Math.min(octorokSightRange,reach);points.push([a.x+dx*reach,a.y+dy*reach]);
         }
         a.debugSight={dir:a.dir,scene,at:sim,x:a.x,y:a.y,points};
       }
@@ -370,7 +371,7 @@ function drawCombatDebug(cx,cy){
       for(const [px,py] of a.debugSight.points)ctx.lineTo(px,py);
       ctx.closePath();ctx.fillStyle="rgba(55,210,255,.12)";ctx.strokeStyle="#37d2ff";ctx.fill();ctx.stroke();
     }else{
-      debugCircle(a.x,a.y,320,"rgba(55,210,255,.07)","#37d2ff");
+      debugCircle(a.x,a.y,chuchuDetectionRange,"rgba(55,210,255,.07)","#37d2ff");
     }
     debugCircle(a.x,a.y,30,"rgba(255,80,125,.13)","#ff5080");
     debugCircle(a.x,a.y,16,"rgba(255,220,70,.13)","#ffdc46");
