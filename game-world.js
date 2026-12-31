@@ -10,6 +10,7 @@ let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
 let stamina=1,sprinting=false,staminaExhausted=false,exhaustionBlink=0;
 let staminaRecoveryDelay=0,sprintRequested=false;
+const staminaWheels=3;
 const sprintSpeedRatio=8.1/5.55;
 let attackQueued=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
@@ -188,19 +189,10 @@ function ensureActors(id){
   const m=A.maps[id],types=m.npcs;if(!types.length)return;
   const count=Math.min(4,Math.max(1,Math.round(types.length/3)));
   let placed=0;
-  if(id===229&&types.includes(1)){
-    const angle=Math.random()*Math.PI*2;
-    for(let i=0;i<24;i++){
-      const a=angle+i*Math.PI/12,px=spawnX+Math.cos(a)*100,py=spawnY+Math.sin(a)*100;
-      let clear=true;
-      for(let t=0;t<=1;t+=.04)if(!npcStand(spawnX+(px-spawnX)*t,spawnY+(py-spawnY)*t,id)){clear=false;break;}
-      if(clear){addActor(px,py,1,id);placed++;break;}
-    }
-  }
   for(let tries=0;tries<150&&placed<count;tries++){
     const tx=2+Math.floor(Math.random()*27),ty=2+Math.floor(Math.random()*27);
     const px=tx*32+16,py=ty*32+16;
-    if(!npcStand(px,py,id)||(id===229&&Math.hypot(px-spawnX,py-spawnY)<110))continue;
+    if(!npcStand(px,py,id)||(id===229&&Math.hypot(px-spawnX,py-spawnY)<180))continue;
     if(actors.some(a=>a.scene===id&&Math.hypot(a.x-px,a.y-py)<48))continue;
     if(m.warps.some(w=>w.x===tx&&w.y===ty))continue;
     addActor(px,py,types[Math.floor(Math.random()*types.length)],id);placed++;
@@ -276,8 +268,8 @@ function update(dt){
   sprinting=wantsSprint&&len>0&&!staminaExhausted;
   exhaustionBlink=Math.max(0,exhaustionBlink-dt);
   if(sprinting){
-    if(!sprintRequested)stamina=Math.max(0,stamina-.02);
-    stamina=Math.max(0,stamina-.3*dt);
+    if(!sprintRequested)stamina=Math.max(0,stamina-.02/staminaWheels);
+    stamina=Math.max(0,stamina-.3/staminaWheels*dt);
     staminaRecoveryDelay=10/30;
     if(stamina===0){
       staminaExhausted=true;exhaustionBlink=1.5;sprinting=false;
@@ -478,16 +470,21 @@ function draw(){
     outlined(String(n.value),n.x,n.y-24*age,n.enemy?"#fff":"#ff7777");ctx.restore();
   }
   if(stamina<1||sprinting){
-    const sx=Math.round(x)-19,sy=Math.round(y)-25;
+    const sx=Math.round(x)-13,sy=Math.round(y)-38;
     ctx.save();
     if(exhaustionBlink>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
-    ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(sx,sy,4,0,Math.PI*2);
-    ctx.strokeStyle="#24472a";ctx.stroke();
-    ctx.beginPath();ctx.arc(sx,sy,4,-Math.PI/2,-Math.PI/2+Math.PI*2*stamina);
     const low=stamina<=.1||staminaExhausted;
     if(low)ctx.globalAlpha*=.65+.35*Math.sin(sim*18);
-    ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
+    ctx.lineWidth=2;
+    for(let ring=0;ring<staminaWheels;ring++){
+      const radius=3+ring*3.5,fill=Math.max(0,Math.min(1,stamina*staminaWheels-ring));
+      ctx.beginPath();ctx.arc(sx,sy,radius,0,Math.PI*2);
+      ctx.strokeStyle="#24472a";ctx.stroke();
+      if(fill>0){
+        ctx.beginPath();ctx.arc(sx,sy,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*fill);
+        ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
+      }
+    }
     ctx.restore();
   }
   const here=locate(x,y);
@@ -680,7 +677,7 @@ Promise.all([
   playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
   enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
   deathImage=result[initialMaps.length+4];legacyAttackImage=result[initialMaps.length+5];
-  const [ox,oy]=origin(229,229),p=nearestFree(229,ox+464,oy+496);
+  const [ox,oy]=origin(229,229),p=nearestFree(229,ox+368,oy+428);
   [spawnX,spawnY]=p||[ox+496,oy+496];
   el("play").disabled=false;el("play").textContent="Jugar";
   el("info").textContent=A.maps[229].name;
