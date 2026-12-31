@@ -470,15 +470,15 @@ function draw(){
     outlined(String(n.value),n.x,n.y-24*age,n.enemy?"#fff":"#ff7777");ctx.restore();
   }
   if(stamina<1||sprinting){
-    const sx=Math.round(x)-13,sy=Math.round(y)-38;
+    const sx=Math.round(x)-13,sy=Math.round(y)-15;
     ctx.save();
     if(exhaustionBlink>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     const low=stamina<=.1||staminaExhausted;
     if(low)ctx.globalAlpha*=.65+.35*Math.sin(sim*18);
     for(let ring=0;ring<staminaWheels;ring++){
-      const radius=[3,4.9,6.2][ring],fill=Math.max(0,Math.min(1,stamina*staminaWheels-ring));
+      const radius=[2,3.5,4.5][ring],fill=Math.max(0,Math.min(1,stamina*staminaWheels-ring));
       if(fill>0){
-        ctx.lineWidth=ring===0?2:1.1;
+        ctx.lineWidth=ring===0?2:1;
         ctx.beginPath();ctx.arc(sx,sy,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*fill);
         ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
       }
