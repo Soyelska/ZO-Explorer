@@ -11,7 +11,7 @@ let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=t
 let attackQueued=false,runToggle=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0,touchStart=null;
 let playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
-let defeatEffect="enemyPop";
+let defeatEffect="enemyKill";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
 function resize(){
   const dpr=window.devicePixelRatio||1;
@@ -361,7 +361,7 @@ function draw(){
     ctx.drawImage(layers[0],ox,oy);
   }
   const drawn=[{y,draw:()=>{
-    ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-28,22,30);
+    ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     drawLink(x,y,facing,sim-attackAt<rules.attackActive?0:walking?1+Math.floor(phase*12)%10:0);ctx.restore();
   }}];

@@ -18,7 +18,7 @@ function startAudio(){
     const jobs=Object.entries(window.SOUNDBANK.samples).map(async ([id,data])=>{
       const buffer=await audioContext.decodeAudioData(bytes64(data));sampleBuffers.set(id,buffer);
     });
-    const effects=["sword","pain","critical","miss","deku","enemyPop","linkAttack","dekuPain","dekuCritical"];
+    const effects=["sword","pain","critical","miss","deku","enemyPop","enemyKill","linkAttack","dekuPain","dekuCritical"];
     for(const name of effects){
       const b=window.EFFECTS[name];if(!b)continue;
       jobs.push(audioContext.decodeAudioData(bytes64(b)).then(buf=>effectBuffers.set(name,buf)));
