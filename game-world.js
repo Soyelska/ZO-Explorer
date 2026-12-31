@@ -8,7 +8,7 @@ const images=new Map(), imageUse=new Map(), keys=new Set(), actors=[];
 let animationAtlas=null;
 let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
-let stamina=1,sprinting=false,staminaDelay=0,staminaExhausted=false;
+let stamina=1,sprinting=false,staminaExhausted=false,exhaustionBlink=0;
 let attackQueued=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
 let legacyAttackImage,playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
@@ -205,7 +205,7 @@ function ensureActors(id){
 }
 function makeActors(){actors.length=0;populated.clear();ensureActors(scene);}
 function reset(){
-  stamina=1;sprinting=false;staminaDelay=0;staminaExhausted=false;
+  stamina=1;sprinting=false;staminaExhausted=false;exhaustionBlink=0;
   scene=229;x=spawnX;y=spawnY;hp=80;shownHP=-1;facing=1;phase=0;attackAt=-100;hitDone=true;
   idle=0;regen=0;attackQueued=false;keys.clear();transition=null;lastPortal=portalKey();
   playerInv=0;knockTime=0;damageTexts=[];lastMapId=null;
@@ -270,17 +270,16 @@ function update(dt){
   let dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"))+stickDY;
   const len=Math.hypot(dx,dy),wantsSprint=touchRunning()||keys.has("ShiftLeft")||keys.has("ShiftRight");
   sprinting=wantsSprint&&len>0&&!staminaExhausted;
+  exhaustionBlink=Math.max(0,exhaustionBlink-dt);
   if(sprinting){
-    stamina=Math.max(0,stamina-dt/3);
-    staminaDelay=.7;
-    if(stamina===0){staminaExhausted=true;sprinting=false;}
+    stamina=Math.max(0,stamina-dt/10);
+    if(stamina===0){staminaExhausted=true;exhaustionBlink=1.5;sprinting=false;}
   }else{
-    staminaDelay=Math.max(0,staminaDelay-dt);
-    if(staminaDelay===0)stamina=Math.min(1,stamina+dt/2.5);
+    stamina=Math.min(1,stamina+dt/16);
     if(stamina===1)staminaExhausted=false;
   }
   facing=direction(dx,dy,facing);
-  const speed=sprinting?rules.walkSpeed*22/16:rules.walkSpeed;
+  const speed=sprinting?rules.walkSpeed*22/16:staminaExhausted?rules.walkSpeed*12/16:rules.walkSpeed;
   if(len>0){const mag=Math.min(1,len);dx=dx/len*speed*dt*mag;dy=dy/len*speed*dt*mag;}
   const ox=x,oy=y;
   if(knockTime>0){
@@ -288,7 +287,7 @@ function update(dt){
     if(playerCanMove(x+knockX*k,y))x+=knockX*k;
     if(playerCanMove(x,y+knockY*k))y+=knockY*k;
   }else{movePlayer(dx,0);if(!transition)movePlayer(0,dy);}
-  walking=x!==ox||y!==oy;phase=walking?phase+dt*(sprinting?22/16:1):0;
+  walking=x!==ox||y!==oy;phase=walking?phase+dt*(sprinting?22/16:staminaExhausted?12/16:1):0;
   const wants=attackQueued||keys.has("Space")||keys.has("ControlLeft")||keys.has("ControlRight");
   if(wants&&sim-attackAt>=rules.attackCooldown){attackAt=sim;hitDone=false;attackQueued=false;attackSound();}
   if(sim-attackAt>=rules.attackCooldown)attackQueued=false;
@@ -422,7 +421,7 @@ function draw(){
   }
   const drawn=[{y,draw:()=>{
     ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
-    ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
+    ctx.save();if((playerInv>0||exhaustionBlink>0)&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     if(sim-attackAt<rules.attackActive)sprite(legacyAttackImage,x,y,facing,2);
     else drawLink(x,y,facing,walking?1+Math.floor(phase*16)%10:0);
     ctx.restore();
@@ -473,7 +472,9 @@ function draw(){
     ctx.beginPath();ctx.arc(sx,sy,5,0,Math.PI*2);
     ctx.strokeStyle="#24472a";ctx.stroke();
     ctx.beginPath();ctx.arc(sx,sy,5,-Math.PI/2,-Math.PI/2+Math.PI*2*stamina);
-    ctx.strokeStyle=staminaExhausted?"#f4a844":"#65ef59";ctx.stroke();
+    const low=stamina<=.1||staminaExhausted;
+    if(low)ctx.globalAlpha=.65+.35*Math.sin(sim*18);
+    ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
     ctx.restore();
   }
   const here=locate(x,y);
