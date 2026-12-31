@@ -336,7 +336,7 @@ function sprite(im,px,py,dir,anim){
   ctx.drawImage(im,(dir*3+anim)*32,0,32,32,Math.round(px)-16,Math.round(py)-28,32,32);
 }
 function drawLink(px,py,dir,frame){
-  ctx.drawImage(playerImage,(dir*11+frame)*32,0,32,32,Math.round(px)-16,Math.round(py)-28,32,32);
+  ctx.drawImage(playerImage,(dir*11+frame)*32,0,32,32,Math.round(px)-16,Math.round(py)-28+(dir===0?0:1),32,32);
 }
 function outlined(text,px,py,color="#fff",fontSize=18){
   ctx.font=fontSize+'px Fixedsys, "Lucida Console", monospace';ctx.textAlign="center";ctx.textBaseline="bottom";
