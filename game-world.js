@@ -8,9 +8,9 @@ const images=new Map(), imageUse=new Map(), keys=new Set(), actors=[];
 let animationAtlas=null;
 let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
-let attackQueued=false,runToggle=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
+let attackQueued=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
-let playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
+let legacyAttackImage,playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
 let defeatEffect="enemyKill";
 let playerInv=0,knockX=0,knockY=0,knockTime=0,damageTexts=[],lastMapId=null;
 const combatLegend=document.createElement("div");
@@ -264,7 +264,7 @@ function update(dt){
   if(updateTransition(dt))return;
   let dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"))+stickDX;
   let dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"))+stickDY;
-  const len=Math.hypot(dx,dy),running=runToggle||touchRunning()||keys.has("ShiftLeft")||keys.has("ShiftRight");
+  const len=Math.hypot(dx,dy),running=touchRunning()||keys.has("ShiftLeft")||keys.has("ShiftRight");
   facing=direction(dx,dy,facing);
   const speed=running?rules.runSpeed:rules.walkSpeed;
   if(len>0){const mag=Math.min(1,len);dx=dx/len*speed*dt*mag;dy=dy/len*speed*dt*mag;}
@@ -407,8 +407,8 @@ function draw(){
   const drawn=[{y,draw:()=>{
     ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
-    if(sim-attackAt<rules.attackActive)drawLink(x,y,facing,0);
-    else drawLink(x,y,facing,walking?1+Math.floor(phase*12)%10:0);
+    if(sim-attackAt<rules.attackActive)sprite(legacyAttackImage,x,y,facing,2);
+    else drawLink(x,y,facing,walking?1+Math.floor(phase*13.5)%10:0);
     ctx.restore();
   }}];
   for(const a of actors){
@@ -551,11 +551,7 @@ async function fullscreen(){
 el("fullscreen").onclick=()=>{fullscreen();el("fullscreen").blur();};
 el("coverFullscreen").onclick=()=>{fullscreen();el("coverFullscreen").blur();};
 document.addEventListener("fullscreenchange",resize);
-function setRun(){
-  runToggle=!runToggle;el("run").setAttribute("aria-pressed",String(runToggle));
-}
-el("run").onclick=()=>{setRun();el("run").blur();};
-el("attack").onclick=()=>{if(playing)attackQueued=true;el("attack").blur();};
+
 function toggleMap(){
   showMap=!showMap;el("mini").hidden=!showMap;el("mapToggle").setAttribute("aria-pressed",String(showMap));
 }
@@ -609,8 +605,8 @@ stage.addEventListener("pointermove",e=>{
   }
   if(stickId!==e.pointerId)return;
   const len=Math.min(32,dist),ux=dist?dx/dist:0,uy=dist?dy/dist:0;
-  stickDX=ux*Math.max(0,Math.min(1,(dist-8)/24));
-  stickDY=uy*Math.max(0,Math.min(1,(dist-8)/24));
+  stickDX=dist>=8?ux:0;
+  stickDY=dist>=8?uy:0;
   el("knob").style.transform="translate("+ux*len+"px,"+uy*len+"px)";
 });
 function endTouch(e){
@@ -632,11 +628,11 @@ Promise.all([
   load("assets/link-shadow.png"),
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
-  load("assets/npc-death.png")
+  load("assets/npc-death.png"),load("assets/player-directions.png")
 ]).then(result=>{
   playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
   enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
-  deathImage=result[initialMaps.length+4];
+  deathImage=result[initialMaps.length+4];legacyAttackImage=result[initialMaps.length+5];
   const [ox,oy]=origin(229,229),p=nearestFree(229,ox+464,oy+496);
   [spawnX,spawnY]=p||[ox+496,oy+496];
   el("play").disabled=false;el("play").textContent="Jugar";
