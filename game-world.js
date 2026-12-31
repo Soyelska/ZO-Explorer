@@ -231,7 +231,7 @@ stepSlider.addEventListener("input",()=>{
 function updateHearts(){
   if(hp===shownHP)return;shownHP=hp;
   el("hud").setAttribute("aria-label","Vida "+hp+" de 80");
-  el("hud").innerHTML=Array.from({length:20},(_,i)=>'<span class="heart'+(i>=Math.ceil(hp/4)?' empty':'')+'" aria-hidden="true"></span>').join("");
+  el("hud").innerHTML=Array.from({length:20},(_,i)=>'<span class="heart'+(i>=Math.ceil(hp/4)?' empty':i===Math.ceil(hp/4)-1?' active':'')+'" aria-hidden="true"></span>').join("");
 }
 function attackSound(){playEffect("sword");}
 function actorSolid(px,py,ignore=null){
