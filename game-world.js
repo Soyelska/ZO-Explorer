@@ -10,6 +10,7 @@ let scene=229, x=0,y=0,spawnX=0,spawnY=0, facing=1,zoom=2,scale=2,VW=480,VH=270;
 let hp=80, shownHP=-1,sim=0,last=0,phase=0,walking=false,attackAt=-100,hitDone=true;
 let stamina=1,sprinting=false,staminaExhausted=false,exhaustionBlink=0;
 let staminaRecoveryDelay=0,sprintRequested=false;
+const sprintSpeedRatio=8.1/5.55;
 let attackQueued=false,debug=false,showMap=true,idle=0,regen=0,transition=null,lastPortal="";
 let playing=false,stickId=null,stickX=0,stickY=0,stickDX=0,stickDY=0;
 let legacyAttackImage,playerImage,playerShadow,deathImage,enemyImages={},godMode=false;
@@ -289,7 +290,7 @@ function update(dt){
   }
   sprintRequested=wantsSprint&&len>0;
   facing=direction(dx,dy,facing);
-  const speed=sprinting?rules.walkSpeed*22/16:staminaExhausted?rules.walkSpeed*12/16:rules.walkSpeed;
+  const speed=sprinting?rules.walkSpeed*sprintSpeedRatio:staminaExhausted?rules.walkSpeed*12/16:rules.walkSpeed;
   if(len>0){const mag=Math.min(1,len);dx=dx/len*speed*dt*mag;dy=dy/len*speed*dt*mag;}
   const ox=x,oy=y;
   if(knockTime>0){
@@ -297,7 +298,7 @@ function update(dt){
     if(playerCanMove(x+knockX*k,y))x+=knockX*k;
     if(playerCanMove(x,y+knockY*k))y+=knockY*k;
   }else{movePlayer(dx,0);if(!transition)movePlayer(0,dy);}
-  walking=x!==ox||y!==oy;phase=walking?phase+dt*(sprinting?22/16:staminaExhausted?12/16:1):0;
+  walking=x!==ox||y!==oy;phase=walking?phase+dt*(sprinting?sprintSpeedRatio:staminaExhausted?12/16:1):0;
   const wants=attackQueued||keys.has("Space")||keys.has("ControlLeft")||keys.has("ControlRight");
   if(wants&&sim-attackAt>=rules.attackCooldown){attackAt=sim;hitDone=false;attackQueued=false;attackSound();}
   if(sim-attackAt>=rules.attackCooldown)attackQueued=false;
