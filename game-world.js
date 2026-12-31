@@ -240,7 +240,7 @@ function hurtPlayer(a){
   knockX=dx/len;knockY=dy/len;knockTime=.16;
   numberAt(x,y-28,4,false);playEffect("pain");return true;
 }
-const octorokSightRange=448, chuchuDetectionRange=224;
+const octorokSightRange=268.8, chuchuDetectionRange=190.4;
 function sight(a,dx,dy,dist){
   if(dist>octorokSightRange)return false;
   const d=dirs[a.dir];

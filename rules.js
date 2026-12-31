@@ -1,1 +1,1 @@
-window.RULES={"walkSpeed":129,"runSpeed":258,"attackCooldown":1,"attackActive":0.5,"hitDelay":0.2,"attackRange":31.5,"playerDamage":20,"enemyName":"Octorok","enemyHP":60,"enemySpeed":64,"enemyCooldown":1.5,"respawn":20};
+window.RULES={"walkSpeed":129,"runSpeed":258,"attackCooldown":1,"attackActive":0.5,"hitDelay":0.2,"attackRange":42,"playerDamage":20,"enemyName":"Octorok","enemyHP":60,"enemySpeed":64,"enemyCooldown":1.5,"respawn":20};
