@@ -475,12 +475,10 @@ function draw(){
     if(exhaustionBlink>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
     const low=stamina<=.1||staminaExhausted;
     if(low)ctx.globalAlpha*=.65+.35*Math.sin(sim*18);
-    ctx.lineWidth=2;
     for(let ring=0;ring<staminaWheels;ring++){
-      const radius=3+ring*3.5,fill=Math.max(0,Math.min(1,stamina*staminaWheels-ring));
-      ctx.beginPath();ctx.arc(sx,sy,radius,0,Math.PI*2);
-      ctx.strokeStyle="#24472a";ctx.stroke();
+      const radius=[3,4.9,6.2][ring],fill=Math.max(0,Math.min(1,stamina*staminaWheels-ring));
       if(fill>0){
+        ctx.lineWidth=ring===0?2:1.1;
         ctx.beginPath();ctx.arc(sx,sy,radius,-Math.PI/2,-Math.PI/2+Math.PI*2*fill);
         ctx.strokeStyle=low?"#ff4545":"#65ef59";ctx.stroke();
       }
