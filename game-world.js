@@ -424,8 +424,8 @@ function draw(){
     ctx.drawImage(layers[0],ox,oy);
   }
   const drawn=[{y,draw:()=>{
-    ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     ctx.save();if(playerInv>0&&Math.floor(sim*12)%2===0)ctx.globalAlpha=.32;
+    ctx.drawImage(playerShadow,Math.round(x)-11,Math.round(y)-26,22,30);
     if(sim-attackAt<rules.attackActive)sprite(legacyAttackImage,x,y,facing,2);
     else drawLink(x,y,facing,walking?1+Math.floor(phase*16)%10:0);
     ctx.restore();
