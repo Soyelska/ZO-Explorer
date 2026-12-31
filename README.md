@@ -4,6 +4,10 @@ ZO Explorer es una adaptación para navegador del proyecto fan **Zelda Online**,
 
 Su propósito es recuperar y preservar el mundo construido por la comunidad de Zelda Online, adaptando sus mapas, gráficos, animaciones, sonidos y música a una experiencia de exploración web.
 
+## Enfoque de desarrollo
+
+ZO Explorer también es un espacio de aprendizaje. Su desarrollo avanza a ritmo propio, con tiempo para experimentar, comprender las mecánicas y revisar cada ajuste. No tiene un calendario de entregas definido.
+
 ## Historia del proyecto
 
 Zelda Online tuvo distintas etapas de desarrollo. En los archivos antiguos aparece como **The Legend of Zelda: The Secret Order**, mientras que la versión de 2021 se identifica como **The Legend of Zelda: Raising Order**.
