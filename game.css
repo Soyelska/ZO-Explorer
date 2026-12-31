@@ -93,9 +93,9 @@ button[aria-pressed=true] { background:#635179 }
   .heart { font-size:18px; }
 }
 
-#hud { background:transparent;border:0;padding:0;--hud-pixel:3px;--heart-width:calc(9 * var(--hud-pixel));top:calc(env(safe-area-inset-top,0px) + 8 * var(--hud-pixel));left:calc(env(safe-area-inset-left,0px) + 8 * var(--hud-pixel));grid-template-columns:repeat(10,var(--heart-width));grid-auto-rows:calc(var(--heart-width) * 1.12);align-items:center;justify-items:center }
-.heart { margin:0 }
-.heart.active { z-index:1;width:122.22%;height:auto;aspect-ratio:11/10;background-image:url("assets/heart-active.png") }
+#hud { background:transparent;border:0;padding:0;--hud-pixel:3px;--heart-width:calc(9 * var(--hud-pixel));top:calc(env(safe-area-inset-top,0px) + 8 * var(--hud-pixel));left:calc(env(safe-area-inset-left,0px) + 8 * var(--hud-pixel));grid-template-columns:repeat(10,calc(8 * var(--hud-pixel)));grid-auto-rows:calc(var(--heart-width) * 1.12);align-items:center;justify-items:start }
+.heart { margin:0;width:var(--heart-width) }
+.heart.active { z-index:1;width:calc(11 * var(--hud-pixel));margin-left:calc(-1 * var(--hud-pixel));height:auto;aspect-ratio:11/10;background-image:url("assets/heart-active.png") }
 @media(pointer:coarse) {
   #hud { --hud-pixel:2px; }
 }
