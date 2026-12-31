@@ -66,9 +66,9 @@ function ensureMap(id){
   imageUse.set(id,performance.now());
   if(!images.has(id)){
     const cells=window.TILE_ANIMATIONS[id];
-    const revision=id===236?"?v=rock2":"";
+    const revision="?v=grass2";
     const base=Promise.all([load("assets/worldmaps/low"+id+".png"+revision),load("assets/worldmaps/high"+id+".png")]);
-    if(cells&&!animationAtlas)animationAtlas=load("assets/tile-animations.png");
+    if(cells&&!animationAtlas)animationAtlas=load("assets/tile-animations.png?v=grass2");
     const p=cells?Promise.all([base,animationAtlas]).then(([layers,atlas])=>composeTileAnimation(layers,cells,atlas)):base;
     p.then(pair=>{p.resolved=pair;});images.set(id,p);
   }
