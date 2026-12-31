@@ -345,8 +345,8 @@ function drawLink(px,py,dir,frame){
   ctx.drawImage(playerImage,(dir*11+frame)*32,0,32,32,Math.round(px)-16,Math.round(py)-28+(dir===0?0:1),32,32);
 }
 function drawLinkAttack(px,py,dir,progress){
-  const phase=Math.min(2,Math.floor(progress*3));
-  ctx.drawImage(attackImage,(dir*3+phase)*64,0,64,64,Math.round(px)-32,Math.round(py)-44,64,64);
+  const phase=Math.min(5,Math.floor(progress*6));
+  ctx.drawImage(attackImage,(dir*6+phase)*64,0,64,64,Math.round(px)-32,Math.round(py)-44,64,64);
 }
 function debugCircle(px,py,r,fill,stroke){
   ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);
@@ -629,7 +629,7 @@ Promise.all([
   load("assets/enemy-directions.png"),
   load("assets/chuchu-directions.png"),
   load("assets/npc-death.png"),
-  load("assets/link-attack.png")
+  load("assets/link-attack.png?v=2")
 ]).then(result=>{
   playerImage=result[initialMaps.length];playerShadow=result[initialMaps.length+1];
   enemyImages[1]=result[initialMaps.length+2];enemyImages[2]=result[initialMaps.length+3];
