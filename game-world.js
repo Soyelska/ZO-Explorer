@@ -367,11 +367,11 @@ function draw(){
   }}];
   for(const a of actors){
     if(a.scene!==scene||a.x<cx-32||a.y<cy-32||a.x>cx+VW+32||a.y>cy+VH+32)continue;
-    if(a.hp<=0&&(a.deathAt===undefined||sim-a.deathAt>=.561))continue;
+    if(a.hp<=0&&(a.deathAt===undefined||sim-a.deathAt>=13*.051))continue;
     drawn.push({y:a.y,draw:()=>{
       ctx.save();
       if(a.hp<=0){
-        const frame=Math.min(10,Math.floor((sim-a.deathAt)/.051));
+        const frame=Math.min(12,Math.floor((sim-a.deathAt)/.051));
         ctx.drawImage(deathImage,frame*32,0,32,32,Math.round(a.x)-16,Math.round(a.y)-28,32,32);
       }else{
         if(a.inv>0&&Math.floor(sim*24)%2===0)ctx.globalAlpha=.3;
